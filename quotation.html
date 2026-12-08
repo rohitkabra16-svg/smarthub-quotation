@@ -121,6 +121,25 @@ tr.has{background:#fff}
 .gitems{overflow:hidden}
 .ghead b{font-size:12.5px}
 .ghead .gsum{margin-left:auto;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.ghead .rcbtn{border:1px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:11px;font-weight:700;padding:5px 10px;border-radius:14px;cursor:pointer;white-space:nowrap}
+.ghead .rcbtn:hover{background:var(--ink);color:#fff}
+#rcOverlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:31;padding:20px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#rcOverlay .rcbox{max-width:760px;margin:0 auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#rcOverlay .rck{font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:var(--ink2);text-transform:uppercase}
+#rcOverlay .rcsel{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+#rcOverlay .rcsel label{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink2);font-weight:700;display:block;margin-bottom:4px}
+#rcOverlay select{width:100%;padding:8px;border:1px solid var(--line);font:inherit;font-size:13px;background:#fff;border-radius:6px}
+#rcOverlay .rcgrps{background:#f5f3ee;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+#rcOverlay .rcgrps label{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
+#rcOverlay table{width:100%;border-collapse:collapse;font-size:12px}
+#rcOverlay td,#rcOverlay th{padding:6px 5px;border-bottom:1px solid var(--line);vertical-align:middle}
+#rcOverlay td select{font-size:12px;padding:5px}
+#rcOverlay tr.rcmiss td{background:#fdf6e3}
+#rcOverlay .rcfoot{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+#rcOverlay .rcfoot .rctot{margin-right:auto;font-size:12.5px;color:var(--ink2)}
+#rcOverlay .rcgo{background:var(--ink);color:#fff;border:0;padding:10px 18px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+#rcOverlay .rcno{background:#fff;border:1px solid var(--line);padding:10px 16px;border-radius:8px;font:inherit;cursor:pointer}
+@media(max-width:640px){#rcOverlay thead{display:none}#rcOverlay tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}#rcOverlay td{display:block;border:0;padding:3px 2px}#rcOverlay td[data-l]::before{content:attr(data-l) ": ";color:var(--ink2);font-size:11px}#rcOverlay td.num,#rcOverlay td.mid{text-align:left}}
 /* one shared grid for every basket/review/print table so columns align across groups */
 .bt{table-layout:fixed;width:100%}
 .bt col.c1{width:15%}
@@ -1131,6 +1150,27 @@ window.SH_SWG_IMG={pics:{
    <input id="pmmInput" oninput="pmmSearch(this.value)" placeholder="Search all products (name, code, size, wattage, colour)" style="flex:1;border:0;background:transparent;font:inherit;font-size:13px;padding:4px 2px;outline:none"/>
   </div>
   <div id="pmmResults" style="margin-top:10px;max-height:65vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px"></div>
+ </div>
+</div>
+
+<!-- Change range / colour of a switch group (basket) -->
+<div id="rcOverlay" onclick="if(event.target===this)rcClose()">
+ <div class="rcbox">
+  <div style="display:flex;align-items:flex-start;gap:10px">
+   <div style="flex:1"><div class="rck">Change switch range / colour</div>
+    <div id="rcFor" style="font-size:13px;font-weight:700;margin-top:4px"></div></div>
+   <button onclick="rcClose()" style="border:0;background:none;color:var(--ink2);font:inherit;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px">&times;</button>
+  </div>
+  <div class="rcsel">
+   <div><label>Series / model</label><select id="rcSer" onchange="rcSerChanged()"></select></div>
+   <div id="rcAccWrap"><label>Switch / socket colour</label><select id="rcAcc" onchange="rcPreview()"></select></div>
+   <div id="rcPlWrap"><label>Plate finish</label><select id="rcPl" onchange="rcPreview()"></select></div>
+  </div>
+  <div id="rcGrps" class="rcgrps"></div>
+  <div id="rcBody"></div>
+  <div class="rcfoot"><span class="rctot" id="rcTot"></span>
+   <button class="rcno" onclick="rcClose()">Cancel</button>
+   <button class="rcgo" onclick="rcApply()">Apply change</button></div>
  </div>
 </div>
 
@@ -3707,6 +3747,7 @@ function drawBk(){
   const sd=rows.reduce((a,[k,v])=>a+v.q*v.p*lineDisc(k)/100,0);
   h+=`<div class="grpwrap"><div class="ghead${isOpen?' open':''}" onclick="toggleGrp(${J(g)})"><b>${esc(g)}</b><span class="dlab">Group disc</span>
    <input class="dq" type="number" min="0" max="90" value="${GD[g]||''}" placeholder="0" onclick="event.stopPropagation()" oninput="setGD(${J(g)},this.value)"/><span class="dlab">%</span>
+   ${rcCanChange(rows)?`<button class="rcbtn" title="Switch this group to another range or colour" onclick="event.stopPropagation();rcOpen(${J(g)})">&#8644; Change range</button>`:''}
    <span class="gsum" id="sum_${gid(g)}">${rows.length} line${rows.length>1?'s':''} &middot; ${inr(sub)}${sd?' &minus; '+inr(sd):''}</span>${chev}</div>`;
   h+=`<div class="gitems" style="display:${isOpen?'block':'none'}">`;
   h+='<table class="bt">'+COLS+'<thead><tr><th>Code</th><th>Item</th><th class="num">Rate</th><th class="mid">Qty</th><th class="mid">Disc %</th><th class="num">Amount</th><th></th></tr></thead><tbody>';
@@ -3726,6 +3767,205 @@ function drawBk(){
   <div class="hint">Leave a line's Disc % blank to inherit the group rate. Setting a group rate clears line overrides in that group.<br/>
    <b>Pencil (&#9998;) = fixed price.</b> Any price you type there is <b>inclusive of GST</b> &mdash; type the all-in figure you agreed with the customer. Lines with a fixed price show a <span class="mrtag">SET</span> tag.</div>`;
  B2.innerHTML=h;}
+
+// ================= CHANGE RANGE / COLOUR OF A SWITCH GROUP =================
+// Re-prices lines already in the basket into another series / colour / plate finish,
+// keeping quantities and discounts. Every line is shown before applying, and any line
+// can be pointed at a different item, kept as it is, or dropped.
+const RC_NOINNER={'Signia':['Chrome Bezel','Grey','White / Standard','Grey PC Rose Bezel']};
+let RC_IDX=null,RC={src:null,groups:[],rows:[]};
+function rcIndex(){
+ if(RC_IDX)return RC_IDX;RC_IDX={};
+ for(const ser in D.SW){const x=D.SW[ser];
+  for(const fin in (x.plates||{}))for(const p of x.plates[fin]){
+   const e={ser,kind:(fin===x.inner?'inner':'plate'),fin,s:p.s,c:p.c,p:p.p};
+   (RC_IDX[p.c]=RC_IDX[p.c]||[]).push(e);}
+  for(const col in (x.acc||{}))for(const a of x.acc[col]){
+   (RC_IDX[a.c]=RC_IDX[a.c]||[]).push({ser,kind:'acc',fin:col,c:a.c,n:a.n,p:a.p});}}
+ return RC_IDX;}
+function rcSeriesList(){return Object.keys(D.SW).filter(s=>D.SW[s].acc&&Object.keys(D.SW[s].acc).length);}
+// where a basket line came from: prefer the series named in its group
+function rcInfo(k,v){const hits=rcIndex()[v.code||k]||rcIndex()[k];if(!hits)return null;
+ const g=String(v.g||'');
+ return hits.find(h=>g.indexOf('— '+h.ser+' ·')>=0&&g.indexOf(h.fin)>=0)||
+        hits.find(h=>g.indexOf('— '+h.ser+' ·')>=0)||hits[0];}
+function rcCanChange(rows){if(!rows||!rows.length)return false;
+ let n=0;for(const [k,v] of rows){const i=rcInfo(k,v);if(i&&D.SW[i.ser].acc&&Object.keys(D.SW[i.ser].acc).length)n++;}
+ return n>0;}
+function rcGroupSeries(g){const gs=groups();const rows=gs[g]||[];const cnt={};
+ for(const [k,v] of rows){const i=rcInfo(k,v);if(i)cnt[i.ser]=(cnt[i.ser]||0)+1;}
+ return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||null;}
+
+// ---- matching ----
+function rcNorm(n){let s=' '+String(n).toLowerCase()+' ';
+ s=s.replace(/[–—\-_,.()\/]+/g,' ').replace(/(\d)\s*ax\b/g,'$1a').replace(/\b(\d+)\s+a\b/g,'$1a')
+  .replace(/\b(one|1)\s*way\b|\boneway\b/g,' 1way ').replace(/\b(two|2)\s*way\b/g,' 2way ')
+  .replace(/\bwith\s+ind\b|\bindicator\b|\bindictor\b|\bind\b/g,' ind ')
+  .replace(/\bcomputer\s+jack\b|\brj\s*45\b/g,' rj45 ').replace(/\btelephone\b|\btel\b|\brj\s*11\b/g,' rj11 ')
+  .replace(/\bfan\s+regulator\b|\bfsc\s+reg\b|\breg\b/g,' fanreg ').replace(/\bbell\s+push\b|\bbp\b/g,' bellpush ')
+  .replace(/\bfoot\s*light\b/g,' footlight ').replace(/\bblank\s+plate\b|\bdummy\s+plate\b/g,' blank ')
+  .replace(/\b1\s*m\b/g,' 1m ').replace(/\b2\s*m\b/g,' 2m ').replace(/\b4\s*m\b/g,' 4m ');
+ const stop=new Set(['switch','skt','soft','revamp','amare','athena','adiva','fabio','moderna','signia','magnus','verona','murano','white','grey','gray','black','carbon','ivy','standard','isi','shuttered','shutter','shutt','with','and','the','pin','single','port','socket','a']);
+ return s.split(/\s+/).filter(t=>t&&!stop.has(t));}
+function rcAmps(t){return t.filter(x=>/^\d+(\/\d+)?a$/.test(x)||/^\d+$/.test(x)).sort().join(',');}
+function rcSig(c){return String(c).slice(3,6)+String(c).slice(7);}
+// Switch "style" read from the item name. For a switch to be swapped, every part of the
+// style must be the same; only the rating may step 6A <-> 10A (ranges carry one or the other).
+function rcSwFeat(n){const t=' '+String(n).toLowerCase().replace(/[()\-_,.\/]+/g,' ')+' ';
+ if(/socket|skt|regulator|reg\b|motor|\bdp\b|key ?tag|ekt|dnd|mmr|usb|buzzer|indicator lamp|footlight|foot light|blank|jack|tv\b|telephone|hdmi|shaver/.test(t))return null;
+ if(!/switch|\bsw\b|bell/.test(t))return null;
+ const m=t.match(/(\d+)\s*a/);
+ return {amp:m?+m[1]:null,
+  flat:/flat|btm|bottom/.test(t)?1:0,
+  way:/\b2\s*way\b|two\s*way|\b2way\b/.test(t)?2:1,
+  bell:/bell|\bb\s?p\b|\bb\s?p\s?i\b|\bbpi\b/.test(t)?1:0,
+  mega:/mega/.test(t)?1:0,
+  ind:/\bind\b|indicator|indictor|\bind\s*\d|ind\s*$|\bb\s?p\s?i\b|\bbpi\b/.test(t)?1:0};}
+function rcSame(a,b){return a.flat===b.flat&&a.way===b.way&&a.bell===b.bell&&a.mega===b.mega&&a.ind===b.ind;}
+function rcJac(x,y){const A=new Set(rcNorm(x)),B=new Set(rcNorm(y));let i=0;A.forEach(v=>{if(B.has(v))i++;});return i/(A.size+B.size-i||1);}
+function rcBestAcc(src,list,tgtSer){
+ if(!list||!list.length)return null;
+ const fs=rcSwFeat(src.n||'');
+ if(fs){// ---- switches: strict on style, 6A/10A interchangeable ----
+  const cands=list.map(a=>({a,f:rcSwFeat(a.n)})).filter(x=>x.f&&rcSame(fs,x.f));
+  const light=v=>v===6||v===10;
+  let pool=cands.filter(x=>x.f.amp===fs.amp),note='';
+  if(!pool.length&&light(fs.amp)){pool=cands.filter(x=>light(x.f.amp));
+   if(pool.length)note=fs.amp+'A → '+pool[0].f.amp+'A (no '+fs.amp+'A in this range)';}
+  if(!pool.length)return null;
+  const tw=String(tgtSer||'').toLowerCase().split(' ')[0];
+  pool.sort((x,y)=>{
+   const sx=rcSig(x.a.c)===rcSig(src.c)?1:0,sy=rcSig(y.a.c)===rcSig(src.c)?1:0;if(sx!==sy)return sy-sx;
+   const ox=/amare|moderna/i.test(x.a.n)&&!/amare/i.test(tw)?1:0,oy=/amare|moderna/i.test(y.a.n)&&!/amare/i.test(tw)?1:0;if(ox!==oy)return ox-oy;
+   return rcJac(src.n,y.a.n)-rcJac(src.n,x.a.n);});
+  return {it:pool[0].a,sure:1,note};}
+ // ---- everything else: same code pattern first, then name ----
+ const sig=rcSig(src.c);
+ const bySig=list.find(a=>String(a.c).slice(0,2)===String(src.c).slice(0,2)&&rcSig(a.c)===sig&&!rcSwFeat(a.n));
+ if(bySig)return {it:bySig,sure:1};
+ const st=rcNorm(src.n||''),sa=rcAmps(st);let best=null,bs=0;
+ for(const a of list){if(rcSwFeat(a.n))continue;const t=rcNorm(a.n);
+  if(rcAmps(t)!==sa)continue;
+  const sc=rcJac(src.n,a.n);
+  if(sc>bs){bs=sc;best=a;}}
+ return best&&bs>=0.5?{it:best,sure:bs>=0.75?1:0}:null;}
+
+// ---- dialog ----
+function rcOpen(g){
+ const ser=rcGroupSeries(g);if(!ser){alert('No switch items in this group can be switched.');return;}
+ RC={src:ser,clicked:g,groups:[],rows:[]};
+ const gs=groups();
+ // every switch group from the same series is offered; the tapped one is always on
+ const all=Object.keys(gs).filter(x=>rcGroupSeries(x)===ser);
+ RC.groups=all.map(x=>({g:x,on:true}));
+ document.getElementById('rcFor').textContent='From '+ser+(all.length>1?' — '+all.length+' groups in this quotation':'');
+ const sSel=document.getElementById('rcSer');
+ sSel.innerHTML=rcSeriesList().map(s=>`<option value="${esc(s)}"${s===ser?' selected':''}>${esc(s)}</option>`).join('');
+ rcSerChanged(true);
+ document.getElementById('rcOverlay').style.display='block';}
+function rcClose(){document.getElementById('rcOverlay').style.display='none';}
+function rcCurFins(){// what the selected groups use now, to preselect sensibly
+ const gs=groups(),acc={},pl={};
+ for(const G of RC.groups){if(!G.on)continue;for(const [k,v] of gs[G.g]||[]){const i=rcInfo(k,v);if(!i||i.ser!==RC.src)continue;
+  if(i.kind==='acc')acc[i.fin]=1;else if(i.kind==='plate')pl[i.fin]=1;}}
+ return {acc:Object.keys(acc),pl:Object.keys(pl)};}
+function rcSerChanged(first){
+ const ser=document.getElementById('rcSer').value,x=D.SW[ser],cur=rcCurFins();
+ const aSel=document.getElementById('rcAcc'),pSel=document.getElementById('rcPl');
+ const accs=Object.keys(x.acc||{}),pls=Object.keys(x.plates||{}).filter(f=>f!==x.inner);
+ const pickA=cur.acc.find(f=>accs.includes(f))||accs[0];
+ const pickP=cur.pl.find(f=>pls.includes(f))||pls.find(f=>/white|standard/i.test(f))||pls[0];
+ aSel.innerHTML=accs.map(f=>`<option${f===pickA?' selected':''}>${esc(f)}</option>`).join('');
+ pSel.innerHTML=pls.map(f=>`<option${f===pickP?' selected':''}>${esc(f)}</option>`).join('');
+ rcPreview();}
+function rcToggleGrp(i,on){RC.groups[i].on=on;rcPreview();}
+function rcPreview(){
+ const ser=document.getElementById('rcSer').value,x=D.SW[ser];
+ const col=document.getElementById('rcAcc').value,fin=document.getElementById('rcPl').value;
+ const gs=groups();
+ const accList=(x.acc||{})[col]||[],plList=(x.plates||{})[fin]||[];
+ const innerList=x.inner&&!(RC_NOINNER[ser]||[]).includes(fin)?(x.plates[x.inner]||[]):null;
+ RC.tgt={ser,col,fin};RC.rows=[];
+ let hasAcc=0,hasPl=0;
+ for(const G of RC.groups){if(!G.on)continue;
+  for(const [k,v] of gs[G.g]||[]){const i=rcInfo(k,v);const row={k,v,g:G.g,info:i,opts:[],pick:'keep'};
+   if(!i||i.ser!==RC.src){row.note='not a '+RC.src+' item';RC.rows.push(row);continue;}
+   if(i.kind==='acc'){hasAcc=1;row.opts=accList.map(a=>({c:a.c,n:a.n,p:a.p,kind:'acc'}));
+    const m=rcBestAcc({c:i.c,n:i.n||v.n},accList,ser);
+    if(m){row.pick=m.it.c;row.sure=m.sure;if(m.note)row.note=m.note;}else{row.pick='keep';row.note='no match — choose one';}}
+   else if(i.kind==='plate'){hasPl=1;row.opts=plList.map(p=>({c:p.c,n:p.s+' plate · '+fin,p:p.p,kind:'plate',s:p.s}));
+    const m=plList.find(p=>p.s===i.s);
+    if(m){row.pick=m.c;row.sure=1;}else{row.pick='keep';row.note='no '+i.s+' plate in '+fin;}}
+   else{// inner plate
+    hasPl=1;
+    if(innerList){row.opts=innerList.map(p=>({c:p.c,n:p.s+' '+x.inner,p:p.p,kind:'inner',s:p.s}));
+     const m=innerList.find(p=>p.s===i.s);row.pick=m?m.c:'drop';row.sure=!!m;}
+    else{row.pick='drop';row.sure=1;row.note='inner plate not needed in '+ser+' '+fin;}}
+   RC.rows.push(row);}}
+ // switching INTO a series that needs inner plates: offer to add them for every plate
+ RC.addInner=null;
+ if(innerList&&!RC.rows.some(r=>r.info&&r.info.kind==='inner'&&r.info.ser===RC.src&&D.SW[RC.src].inner)){
+  RC.addInner=innerList;}
+ document.getElementById('rcAccWrap').style.display=hasAcc?'':'none';
+ document.getElementById('rcPlWrap').style.display=hasPl?'':'none';
+ // groups
+ document.getElementById('rcGrps').innerHTML=RC.groups.length>1
+  ?'<div class="rck" style="margin-bottom:4px">Apply to</div>'+RC.groups.map((G,i)=>`<label><input type="checkbox"${G.on?' checked':''}${G.g===RC.clicked?' disabled':''} onchange="rcToggleGrp(${i},this.checked)"/> ${esc(G.g)} <span style="color:var(--ink2)">(${(gs[G.g]||[]).length} lines)</span></label>`).join('')
+  :'';
+ rcDrawRows();}
+function rcDrawRows(){
+ let h='<table><thead><tr><th>Now</th><th class="mid">Qty</th><th>Change to</th><th class="num">New rate</th></tr></thead><tbody>';
+ RC.rows.forEach((r,ri)=>{
+  const cur=String(r.v.n).split(' · ')[0];
+  const sel=r.opts.find(o=>o.c===r.pick);
+  const miss=(r.pick==='keep'&&r.info&&r.info.ser===RC.src)||(!r.sure&&r.pick!=='keep'&&r.pick!=='drop');
+  h+=`<tr class="${miss?'rcmiss':''}"><td><div>${esc(cur)}</div><div class="cd">${esc(r.v.code||r.k)} &middot; ${inr(r.v.p)}</div></td>
+   <td class="mid" data-l="Qty">${r.v.q}</td>
+   <td>${r.opts.length||r.pick==='drop'?`<select onchange="RC.rows[${ri}].pick=this.value;RC.rows[${ri}].sure=1;rcDrawRows()">
+     <option value="keep"${r.pick==='keep'?' selected':''}>— keep current item —</option>
+     <option value="drop"${r.pick==='drop'?' selected':''}>— remove this line —</option>
+     ${r.opts.map(o=>`<option value="${esc(o.c)}"${o.c===r.pick?' selected':''}>${esc(o.n)} · ${esc(o.c)}</option>`).join('')}</select>`:'<span class="cd">kept</span>'}
+     ${r.note?`<div class="cd" style="color:#8a6d1f">${esc(r.note)}</div>`:(!r.sure&&r.pick!=='keep'&&r.pick!=='drop'?'<div class="cd" style="color:#8a6d1f">closest match — please check</div>':'')}</td>
+   <td class="num" data-l="New rate">${sel?inr(sel.p):(r.pick==='drop'?'&mdash;':inr(r.v.p))}</td></tr>`;});
+ h+='</tbody></table>';
+ if(RC.addInner)h+=`<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12.5px"><input type="checkbox" id="rcAddInner" checked onchange="rcTot()"/> Add matching ${esc(D.SW[RC.tgt.ser].inner)}s for the plates (${esc(RC.tgt.ser)} plates are quoted with an inner)</label>`;
+ document.getElementById('rcBody').innerHTML=h;rcTot();}
+function rcTot(){let before=0,after=0;
+ for(const r of RC.rows){const q=r.v.q;before+=q*r.v.p;
+  if(r.pick==='drop')continue;const o=r.opts.find(o=>o.c===r.pick);after+=q*(o?o.p:r.v.p);
+  const ai=document.getElementById('rcAddInner');
+  if(RC.addInner&&ai&&ai.checked&&o&&o.kind==='plate'){const ip=RC.addInner.find(p=>p.s===o.s);if(ip)after+=q*ip.p;}}
+ document.getElementById('rcTot').innerHTML=`List value ${inr(before)} &rarr; <b>${inr(after)}</b> <span style="opacity:.7">(before discount)</span>`;}
+function rcApply(){
+ const t=RC.tgt;if(!t)return;
+ const gPl='Switches — '+t.ser+' · '+t.fin,gAcc='Switches — '+t.ser+' · '+t.col+' accessories';
+ const ai=document.getElementById('rcAddInner'),addInner=RC.addInner&&ai&&ai.checked;
+ const repl={};let changed=0,kept=0,dropped=0;
+ const oldGD={};
+ for(const r of RC.rows){
+  if(r.pick==='keep'){kept++;continue;}
+  if(r.pick==='drop'){repl[r.k]=[];dropped++;continue;}
+  const o=r.opts.find(o=>o.c===r.pick);if(!o){kept++;continue;}
+  const ng=o.kind==='acc'?gAcc:gPl;
+  if(GD[r.g]&&oldGD[ng]==null)oldGD[ng]=GD[r.g];
+  const ent={q:r.v.q,p:o.p,n:o.n,g:ng,code:o.c};if(r.v.d!=null)ent.d=r.v.d;
+  const list=[[o.c,ent]];
+  if(addInner&&o.kind==='plate'){const ip=RC.addInner.find(p=>p.s===o.s);
+   if(ip)list.push([ip.c,{q:r.v.q,p:ip.p,n:ip.s+' '+D.SW[t.ser].inner,g:ng,code:ip.c}]);}
+  repl[r.k]=list;changed++;}
+ // rebuild the basket in the same order, merging any lines that land on the same code
+ const NQ={};
+ const put=(c,e)=>{if(NQ[c]){NQ[c].q+=e.q;}else NQ[c]=e;};
+ for(const k in Q){
+  if(repl[k]){if(MR[k]!=null)delete MR[k];for(const [c,e] of repl[k])put(c,e);}
+  else put(k,Q[k]);}
+ Q=NQ;
+ for(const ng in oldGD)if(!GD[ng])GD[ng]=oldGD[ng];
+ for(const G of RC.groups)if(!Object.values(Q).some(v=>v.g===G.g)){delete GD[G.g];delete EXPANDED[G.g];}
+ // carry the open/closed state across
+ for(const G of RC.groups)if(EXPANDED[G.g]){EXPANDED[gPl]=EXPANDED[gAcc]=true;}
+ rcClose();drawBk();calc();if(B)render();
+ toast(changed+' line'+(changed===1?'':'s')+' changed to '+t.ser+' '+(t.col===t.fin?t.col:t.col+' / '+t.fin+' plates')+(kept?' · '+kept+' kept':'')+(dropped?' · '+dropped+' removed':''));}
 
 function drawRv(){
  const B2=document.getElementById('rvbody'),t=totals(),gs=groups(),ks=Object.keys(gs);
