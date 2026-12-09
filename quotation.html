@@ -168,6 +168,15 @@ tr.has{background:#fff}
 .addall{display:flex;align-items:center;gap:14px;margin-top:12px;padding:12px;background:var(--wash,#f5f7fb);border:1px dashed var(--line);border-radius:10px;flex-wrap:wrap}
 /* wire/pack card list — no horizontal scroll needed to reach qty */
 .wcards{display:flex;flex-direction:column;gap:8px}
+/* colour-wise wire quantities */
+.wccols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 6px}
+.wcc{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);border-radius:9px;padding:5px 4px 6px;background:#fff}
+.wcc.on{border-color:var(--ink);background:#fbfaf7}
+.wcc img{width:44px;height:44px;object-fit:contain}
+.wcc .wcn{font-size:10.5px;font-weight:700;display:flex;align-items:center;gap:4px}
+.wcc .qty{width:100%;max-width:64px;text-align:center;font-size:16px;padding:7px 2px}
+.wdot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.25);vertical-align:-1px;margin-right:5px}
+.wctot{font-size:11.5px;color:#6b6b6b;margin-right:auto;align-self:center}
 .wcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
 .wcard.has{border-color:var(--ink);background:#fbfaf7}
 .wctop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -730,6 +739,7 @@ table.plt{min-width:0}
 </style><script src="img-map.js"></script>
 <script src="html2pdf.bundle.min.js"></script>
 <script src="img-codes.js"></script>
+<script src="wire-colours.js"></script>
 <script>
 /* Smart Hub switchgear photographs
    sources: Havells X7 (16-Oct-2026), DP Euro II (16-Oct-2026), General Purpose Switchgear (22-Sep-2026)
@@ -1267,6 +1277,9 @@ function pimgFor(k,v){
  const raw=String((v&&v.code)||k||'');
  if(!raw)return '';
  const up=raw.toUpperCase(), bare=up.replace(/[^A-Z0-9]/g,'');
+ /* 0. a wire quoted in a colour shows that colour */
+ const wc=wcColOf(k,v);
+ if(wc&&/^W/.test(up)){const wi=wcImg(raw,wc);if(wi)return wi;}
  /* 1. appliance & accessory photographs, embedded by item code */
  const M=window.SH_IMG_DATA;
  if(M){const h=M[raw]||M[up]||M[bare]; if(h)return h;}
@@ -3178,6 +3191,55 @@ function gAdd(i){const x=window.__gh[i];if(!x)return;
  const b=document.getElementById('gqx');}
 
 
+// ================= WIRE COLOURS =================
+// House wiring can be quoted colour by colour (Red / Black / Yellow / Blue / Green).
+// Each colour is its own basket line, keyed <code>~<Colour>, carrying the real item
+// code in .code and the colour in .col. A size is quoted either colour-wise or as one
+// total line, never both, so adding one form clears the other.
+var WCOLS=(window.SH_WIRE_IMG&&SH_WIRE_IMG.cols)||[['Red','#d62026'],['Black','#2e2e32'],['Yellow','#f5c518'],['Blue','#1c56ce'],['Green','#229640']];
+var WCMODE=(function(){try{var v=localStorage.getItem('sh_wcmode');return v===null?1:(v==='1'?1:0);}catch(e){return 1;}})();
+function setWCMode(v){WCMODE=v?1:0;try{localStorage.setItem('sh_wcmode',String(WCMODE));}catch(e){}render();}
+function wcKey(code,col){return code+'~'+col;}
+function wcHex(col){for(var i=0;i<WCOLS.length;i++)if(WCOLS[i][0]===col)return WCOLS[i][1];return '#999';}
+function wcColOf(k,v){
+ if(v&&v.col)return v.col;
+ var m=String(k||'').match(/~(Red|Black|Yellow|Blue|Green)$/);return m?m[1]:'';}
+// the picture for a wire in a colour: the pack photo recoloured, else a plain coil
+function wcImg(code,col){
+ var W=window.SH_WIRE_IMG;if(!W||!col)return '';
+ var pre=String(code||'').toUpperCase().slice(0,7);
+ return (W.packs.indexOf(pre)>=0&&W.pics[pre+'-'+col])||W.pics['coil-'+col]||'';}
+function wcThumb(col){var W=window.SH_WIRE_IMG;return W?(W.pics['coil-'+col]||''):'';}
+// drop the other form of a wire size from the basket (colour lines vs one total line)
+function wcClearOther(code,keepColour){
+ var n=0;
+ if(keepColour){if(Q[code]){delete Q[code];n++;}}
+ else{WCOLS.forEach(function(c){var k=wcKey(code,c[0]);if(Q[k]){delete Q[k];n++;}});}
+ return n;}
+function wcLines(code){var o={};WCOLS.forEach(function(c){var e=Q[wcKey(code,c[0])];if(e)o[c[0]]=e.q;});return o;}
+// basket entry from a quantity box's data-* attributes
+function qEntry(d,q,g){
+ var e={q:q,p:+d.p,n:d.n,g:g};
+ if(d.code){e.code=d.code;}
+ if(d.col){e.col=d.col;}
+ return e;}
+function addWC(btn){
+ var card=btn.closest('.wcard');if(!card)return;
+ var ins=card.querySelectorAll('.wcq'),code=btn.dataset.code,g=grpKey(),got=[],removed=0;
+ ins.forEach(function(inp){
+  var d=inp.dataset,q=Math.max(0,parseInt(inp.value)||0);
+  if(q){Q[d.c]=qEntry(d,q,g);trackRecent(d.c);got.push(d.col+' '+q);}
+  else if(Q[d.c]){delete Q[d.c];removed++;}});
+ if(!got.length&&!removed){alert('Enter a quantity against at least one colour.');return;}
+ var cleared=got.length?wcClearOther(code,true):0;
+ calc();render();
+ toast(got.length?(btn.dataset.sz+': '+got.join(', ')+(cleared?' (total-qty line replaced)':'')):'Removed — '+btn.dataset.sz);}
+function wcTotal(inp){
+ var card=inp.closest('.wcard');if(!card)return;
+ var t=0;card.querySelectorAll('.wcq').forEach(function(x){
+  var q=Math.max(0,parseInt(x.value)||0);t+=q;x.closest('.wcc').classList.toggle('on',q>0);});
+ var el=card.querySelector('.wctot');if(el)el.textContent=t?('Total '+t):'';}
+
 // ---- staged Add for Switches / Wires (was live setQ) ----
 function addSW(btn){
  const d=btn.dataset;const row=btn.closest('.plcell,tr,.wcard');
@@ -3201,6 +3263,7 @@ function addSW(btn){
  Q[d.c]={q,p:+d.p,n:d.n,g};
  if(d.ic){Q[d.ic]={q,p:+d.ip,n:d.in,g};}
  trackRecent(d.c);if(d.ic)trackRecent(d.ic);
+ if(CAT==='WI'&&wcClearOther(d.c,false))toast('Colour-wise lines for this size replaced by one total line');
  calc();render();}
 // ---- 'Add all entered' bar shown under every item list ----
 function addAllBar(){
@@ -3217,8 +3280,9 @@ function addAllEntered(){
     delete Q[d0.c];if(d0.ic)delete Q[d0.ic];inp.value='';n++;}
    return;}
   const d=inp.dataset,g=grpKey();
-  Q[d.c]={q,p:+d.p,n:d.n,g};
+  Q[d.c]=qEntry(d,q,g);
   if(d.ic)Q[d.ic]={q,p:+d.ip,n:d.in,g};
+  if(CAT==='WI')wcClearOther(d.code||d.c,!!d.col);
   trackRecent(d.c);if(d.ic)trackRecent(d.ic);
   n++;});
  // Button categories (LI/FAN/SG/MI/PL): rows have inputs id lq_<ri>; call their per-row adder silently
@@ -3573,6 +3637,29 @@ function render(){
  else{
   const rows=D.WI[A][B][C];
   document.getElementById('pairInfo').innerHTML=`<span class="chip">${esc(B)}</span> ${C==='pack'?'standard pack':esc(C)+' coil'}`;
+  const colourable=(A==='House Wiring');
+  if(colourable)h+='<div class="plvbar"><span class="plvlbl">Quantity</span>'+
+   '<button class="ib'+(WCMODE?' on':'')+'" onclick="setWCMode(1)">Colour-wise</button>'+
+   '<button class="ib'+(!WCMODE?' on':'')+'" onclick="setWCMode(0)">Total only</button></div>';
+  if(colourable&&WCMODE){
+   h+='<div class="wcards">'+rows.map(i=>{
+    const have=wcLines(i.c),plain=Q[i.c],any=plain||Object.keys(have).length;
+    const tot=Object.keys(have).reduce((a,c)=>a+have[c],0);
+    const sz=i.n+(C==='pack'?'':' \u00b7 '+C);
+    const cells=WCOLS.map(([col,hex])=>{const q=have[col]||0;
+     const nm=esc(i.n+' '+col+(C==='pack'?'':' \u00b7 '+C));
+     return `<label class="wcc${q?' on':''}"><img src="${wcThumb(col)}" alt="${col} wire" loading="lazy"/>
+       <span class="wcn"><span class="wdot" style="background:${hex};margin:0"></span>${col}</span>
+       <input class="qty swq wcq" type="number" min="0" inputmode="numeric" value="${q||''}" placeholder="0" oninput="wcTotal(this)"
+        data-c="${esc(wcKey(i.c,col))}" data-code="${esc(i.c)}" data-col="${col}" data-p="${i.p}" data-n="${nm}"/></label>`;}).join('');
+    return `<div class="wcard${any?' has':''}">
+     <div class="wctop"><div class="wcname">${esc(i.n)}</div><div class="wccode">${esc(i.c)}</div></div>
+     <div class="wcrates"><span>Rate <b>${inr(i.p)}</b></span>${i.rpm?`<span>Per metre <b>\u20B9${i.rpm}</b></span>`:''}</div>
+     <div class="wccols">${cells}</div>
+     <div class="wcqty"><span class="wctot">${tot?'Total '+tot:(plain?'In basket as one total line: '+plain.q:'')}</span>
+      <button class="addb" onclick="addWC(this)" data-code="${esc(i.c)}" data-sz="${esc(sz)}">${Object.keys(have).length?'Update':'Add'}</button></div>
+    </div>`}).join('')+'</div>'+addAllBar();
+  }else
   h+='<div class="wcards">'+
    rows.map(i=>{const e=Q[i.c],q=e?e.q:0;const nm=esc(i.n+(C==='pack'?'':' \u00b7 '+C));return `<div class="wcard${q?' has':''}">
     <div class="wctop"><div class="wcname">${esc(i.n)}</div><div class="wccode">${esc(i.c)}</div></div>
@@ -3754,7 +3841,7 @@ function drawBk(){
   for(const [k,v] of rows){const d=lineDisc(k),a=v.q*v.p,ov=v.d!=null;
    const parts=String(v.n).split(' \u00b7 ');
    h+=`<tr><td class="cd ${v.prov?'pv':''}" data-label="Code">${esc(v.code||k)}${v.prov?'<span class="pvb">prov</span>':''}</td>
-    <td class="it" data-label="Item">${esc(parts[0])}${parts.length>1?`<div class="sub">${esc(parts.slice(1).join(' \u00b7 '))}</div>`:''}</td>
+    <td class="it" data-label="Item"><span>${wcColOf(k,v)?`<span class="wdot" style="background:${wcHex(wcColOf(k,v))}"></span>`:''}${esc(parts[0])}</span>${parts.length>1?`<div class="sub">${esc(parts.slice(1).join(' \u00b7 '))}</div>`:''}</td>
     <td class="num" data-label="Rate"><div class="ratecell">${MR[k]!=null?`<span class="mrtag" title="Manual price set (incl. GST)">SET</span> `:''}${inr(v.p)}
       <span class="edit${MR[k]!=null?' on':''}" title="Set a fixed price (incl. GST)" onclick="editMR(${J(k)})">&#9998;</span></div>
       ${(d||MR[k]!=null)?`<div class="cd" title="Net rate per unit after discount \u2014 this is what is multiplied by qty">net ${inr(effRate(k))}<span style="opacity:.6"> / unit</span></div>`:''}</td>
