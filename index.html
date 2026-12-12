@@ -882,6 +882,7 @@ function imgFor(x){
     if(D[x.code])return D[x.code];
     if(D[stem])return D[stem];
   }
+  if(x.source==='fan'){const L=window.SH_LITIMG;return (L&&L.byCode&&L.byCode[x.code])?'img/'+L.byCode[x.code]:'';}
   if(x.source==='light'||x.source==='pro'||x.source==='welkm')return litImg(x);
   if(x.source!=='ewa')return '';
   const t0=(x.name+' '+(x.category||'')).toLowerCase();
