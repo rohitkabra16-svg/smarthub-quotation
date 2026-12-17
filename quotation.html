@@ -3207,7 +3207,7 @@ function wcColOf(k,v){
 // the picture for a wire in a colour: the pack photo recoloured, else a plain coil
 function wcImg(code,col){
  var W=window.SH_WIRE_IMG;if(!W||!col)return '';
- var pre=String(code||'').toUpperCase().slice(0,7);
+ var pre=String(code||'').toUpperCase().replace(/-/g,'').slice(0,7);
  return (W.packs.indexOf(pre)>=0&&W.pics[pre+'-'+col])||W.pics['coil-'+col]||'';}
 function wcThumb(col){var W=window.SH_WIRE_IMG;return W?(W.pics['coil-'+col]||''):'';}
 // drop the other form of a wire size from the basket (colour lines vs one total line)
