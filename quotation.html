@@ -3124,7 +3124,7 @@ function buildIndex(){
          g:'Switches \u2014 '+ser+' \u00b7 '+fin,disp:ser+' '+(p.s||'')+' \u00b7 '+fin});}}
   for(const col in S.acc){for(const a of S.acc[col]){
    push({cat:'SW',catlabel:'Switches',name:a.n,code:a.c,price:a.p,extra:col+' accessory',
-         g:'Switches \u2014 '+ser+' \u00b7 '+col+' accessories',disp:a.n+' \u00b7 '+col});}}}
+         g:'Switches \u2014 '+ser+' \u00b7 '+col+' accessories',disp:a.n+' \u00b7 '+swTag(ser,col,a.c)});}}}
  // LI
  for(const tier in D.LI)for(const grp in D.LI[tier])for(const rng in D.LI[tier][grp])for(const it of D.LI[tier][grp][rng]){
   for(const o of it.o){push({cat:'LI',catlabel:'Lighting',name:it.n,code:o.c,price:o.p,
@@ -3716,7 +3716,22 @@ function setQ(el){
   cell.innerHTML=q?inr(q*eff):'&mdash;';const tr=cell.closest('tr');if(tr)tr.className=q?'has':'';}
  calc();}
 
-function groups(){const g={};for(const k in Q){(g[Q[k].g]=g[Q[k].g]||[]).push([k,Q[k]]);}return g;}
+// ---- every switch line names its range: "Adiva Grey", never just "Grey" ----
+// The godown picks from this text, and grey modules exist in Adiva, Signia, Magnus and Athena.
+function swTag(ser,col,code){
+ if(/^AHF/.test(String(code||''))&&!/^Fabio/.test(ser))ser='Fabio'; // Fabio modules sold with Signia plates
+ return ser+' '+(col==='White / Standard'?'White':col);}
+// Lines already grouped under a range heading are clear; loose ones (price search, and
+// quotations saved before this fix) get the range added to the line itself.
+function swNameLines(){
+ for(const k in Q){const v=Q[k];if(!v||v.mi)continue;
+  const i=rcInfo(k,v);if(!i||/^(GI Box|Surface Box)/.test(i.ser))continue;
+  if(String(v.g||'').indexOf('Switches \u2014 ')===0)continue;
+  const parts=String(v.n).split(' \u00b7 '),tag=swTag(i.ser,i.fin,i.c);
+  if(i.kind!=='acc'&&parts[0].indexOf(i.ser)>=0)continue;
+  if(parts.indexOf(tag)>=0)continue;
+  v.n=[parts[0],tag].concat(parts.slice(1).filter(p=>p!==i.fin)).join(' \u00b7 ');}}
+function groups(){swNameLines();const g={};for(const k in Q){(g[Q[k].g]=g[Q[k].g]||[]).push([k,Q[k]]);}return g;}
 function lineDisc(k){const e=Q[k];return e.d!=null?e.d:(GD[e.g]||0);}
 // effective PRE-GST unit rate for a line (manual override beats discount/premium)
 // MR[k] stores the GST-INCLUSIVE rate the user typed; pre-GST = MR/1.18
@@ -4428,6 +4443,7 @@ function rupeeWords(n){
 
 // serialise the whole quotation state
 function snapshot(){
+ swNameLines();
  return {Q:Q,GD:GD,GP:GP,MR:MR,F:F,PFMT:PFMT,PIMG:PIMG,PIMGSZ:PIMGSZ,RND:RND,at:new Date().toISOString()};
 }
 function restore(s){
@@ -4638,6 +4654,13 @@ try{setPimg(localStorage.getItem('sh_q_pimg')==='1',
 if(syncOn())syncPull(false);
 
 // ===== Items queued by the price search or the price list =====
+// Ranges the builder does not carry (Apogee, YU, Coral...) still need their name on the line.
+const SH_RANGES=['Fabio Studio','Adiva','Signia','Magnus','Athena','Verona','Murano','Apogee','Coral','Fabio','YU'];
+function shRange(it){
+ if(it.source!=='ewa')return '';
+ const c=String(it.category||'').toLowerCase(),r=SH_RANGES.find(x=>c.indexOf(x.toLowerCase())===0);
+ if(!r||new RegExp('\\b'+r+'\\b','i').test(it.name||''))return '';
+ return ' \u00b7 '+r+(c.indexOf('carbon')>=0&&!/carbon/i.test(it.name||'')?' Carbon':'');}
 function shAddItems(list){
  if(!Array.isArray(list)||!list.length)return 0;
  const idx=buildIndex();let n=0;
@@ -4647,9 +4670,9 @@ function shAddItems(list){
   const qty=Math.max(1,parseInt(it.qty)||1);
   const prev=Q[it.code];
   if(hit)Q[hit.code]={q:(prev?prev.q:0)+qty,p:(+it.price||hit.price),n:hit.disp||hit.name,g:'Added from price search'};
-  else Q[it.code]={q:(prev?prev.q:0)+qty,p:+it.price||0,n:it.name||it.code,g:'Added from price search'};
+  else Q[it.code]={q:(prev?prev.q:0)+qty,p:+it.price||0,n:(it.name||it.code)+shRange(it),g:'Added from price search'};
   n++;});
- if(n){drawBk();calc();render();toast(n+(n>1?' items':' item')+' added');}
+ if(n){drawBk();calc();if(B&&(CAT!=='WI'||C))render();toast(n+(n>1?' items':' item')+' added');}
  return n;
 }
 // The queue is the single source of truth: read it, clear it, add what was in it.

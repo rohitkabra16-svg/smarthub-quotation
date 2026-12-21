@@ -343,8 +343,8 @@ document.getElementById('vcard').className='vtbtn on';
 document.getElementById('vgrid').className='vtbtn';
 
 /* ===== Send an item to the quotation builder ===== */
-function shQueue(code,name,price,qty){
-  const item={code:code,name:name,price:price,qty:Math.max(1,parseInt(qty)||1)};
+function shQueue(code,name,price,qty,category,source){
+  const item={code:code,name:name,price:price,qty:Math.max(1,parseInt(qty)||1),category:category,source:source};
   let pend=[];try{pend=JSON.parse(localStorage.getItem('sh_pending_adds')||'[]');}catch(e){}
   pend.push(item);
   try{localStorage.setItem('sh_pending_adds',JSON.stringify(pend));}catch(e){}
@@ -355,7 +355,7 @@ function shAdd(code,ev){
   if(ev){ev.stopPropagation();}
   const it=ALL_ITEMS.find(x=>x.code===code);
   if(!it)return;
-  shQueue(it.code,it.name,it.price,1);
+  shQueue(it.code,it.name,it.price,1,it.category,it.source);
 }
 let shTT;
 function shToast(msg){

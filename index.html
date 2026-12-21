@@ -146,6 +146,13 @@ iframe{border:0;width:100%;height:100%;flex:1;background:var(--paper)}
 .pvcnote{margin-top:12px;font-size:12px;line-height:1.55;color:#8a6d1f;
   background:#fdf6e6;border:1px solid #e8d9ad;border-radius:7px;padding:8px 10px}
 @media(max-width:700px){.calcin{grid-template-columns:1fr;gap:14px}}
+.copybar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 14px}
+.copybar button{border:1.5px solid var(--navy);background:var(--navy);color:#fff;border-radius:8px;
+  padding:9px 14px;min-height:42px;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;max-width:100%}
+.copybar button.alt{background:var(--card);color:var(--ink);border-color:var(--rule)}
+.copybar button.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.copybar code{font:inherit;letter-spacing:.02em}
+.st{font-size:10.5px;padding:1px 6px;border-radius:4px;background:#fde8ec;color:#be123c}
 .more{padding:12px;text-align:center}
 .more button{border:1px solid var(--rule);background:var(--card);padding:8px 16px;border-radius:7px;font-size:13px;cursor:pointer}
 
@@ -235,6 +242,7 @@ iframe{border:0;width:100%;height:100%;flex:1;background:var(--paper)}
         <div id="results"></div>
         <div class="hint" id="hint">
           Prices shown are Havells list price, inclusive of GST.
+          Tap an item to see its rate and copy its code for Tally.
           Tap <b>Add</b> to send an item straight into the quotation — it lands in the basket under
           “Added from price search”, where you can set the discount.
         </div>
@@ -829,11 +837,12 @@ function row(x,i){
         ? '<span class="pole" style="color:'+p[2]+';background:'+p[3]+'">'+p[0]+'</span>' : '';})()+
       '<span class="tag">'+esc(SRC[x.source]||x.source)+'</span>'+
       (x.category?'<span>'+esc(x.category)+'</span>':'')+
+      (x.status?'<span class="st">'+esc(x.status)+'</span>':'')+
       (x.updated?'<span class="tag upd">new price</span>':'')+
     '</div></div>'+
     '<div class="rprice">'+inr(x.price)+
       (x.unit?'<div class="runit">'+esc(x.unit)+'</div>':'')+
-      '<div class="runit">'+(open?'tap to close \u25b2':'tap for rate \u25bc')+'</div>'+
+      '<div class="runit">'+(open?'tap to close \u25b2':'tap for rate / copy \u25bc')+'</div>'+
     '</div>'+
     '<div class="radd" onclick="event.stopPropagation()">'+
       '<input type="number" min="1" inputmode="numeric" placeholder="Qty" id="qty_'+esc(x.code)+'" aria-label="Quantity" value="'+(QTY[x.code]||'')+'" oninput="QTY['+J(x.code)+']=this.value;paintCalc('+J(x.code)+')" onkeydown="if(event.key===\'Enter\')add('+J(x.code)+')">'+
@@ -992,9 +1001,40 @@ function billHTML(x){
     '<div class="bl tot"><span>Net payable</span><span>'+inr(net)+'</span></div>'+
     '<div class="each">'+inr2(net/qty)+' per '+per+(qty>1?' \u00b7 '+qty+' nos':'')+'</div>';
 }
+/* ---- copy the code or name, to paste into Tally's item search ----
+   Only a real Havells code is offered. Welkm codes and MCB range codes were made up for
+   this app, and so were lighting codes with -4000K or -BLKRG on the end: trimming those
+   would copy the code of a different colour, so they offer the name only. */
+function tallyCode(x){
+  const c=String(x.code||'');
+  if(x.source==='welkm'||/\d{3}-\d{3}$/.test(c)||(x.source==='light'&&c.indexOf('-')>=0))return '';
+  return c;
+}
+function copyBar(x){
+  const c=tallyCode(x);
+  return '<div class="copybar">'+
+    (c?'<button onclick="copyText(this,'+J(c)+')">Copy code <code>'+esc(c)+'</code></button>':'')+
+    '<button class="'+(c?'alt':'')+'" onclick="copyText(this,'+J(x.name)+')">Copy name</button></div>';
+}
+function copyText(btn,text){
+  const ok=()=>{
+    const was=btn.innerHTML;if(btn.classList.contains('done'))return;
+    btn.classList.add('done');btn.textContent='Copied \u2713';toast('Copied: '+text);
+    setTimeout(()=>{btn.classList.remove('done');btn.innerHTML=was;},1500);
+  };
+  const old=()=>{ /* older phones and browsers without clipboard permission */
+    const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');
+    t.style.cssText='position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(t);t.select();t.setSelectionRange(0,text.length);
+    let done=false;try{done=document.execCommand('copy');}catch(e){}
+    t.remove();done?ok():toast('Could not copy. Code: '+text);
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok,old);
+  else old();
+}
 function panel(x){
   const C=J(x.code), id=x.code;
-  return '<div class="calcin"><div class="ctrl">'+
+  return copyBar(x)+'<div class="calcin"><div class="ctrl">'+
     '<label class="lbl">Discount on list</label>'+
     '<div class="slrow">'+
       '<div class="pct"><input type="number" id="nb_'+id+'" min="0" max="60" step="0.5" '+
@@ -1036,7 +1076,7 @@ function add(code){
   const el=document.getElementById('qty_'+code);
   const qty=Math.max(1,parseInt(el&&el.value)||1);   // blank box means one
   let pend=[];try{pend=JSON.parse(localStorage.getItem('sh_pending_adds')||'[]');}catch(e){}
-  pend.push({code:x.code,name:x.name,price:x.price,qty:qty});
+  pend.push({code:x.code,name:x.name,price:x.price,qty:qty,category:x.category,source:x.source});
   try{localStorage.setItem('sh_pending_adds',JSON.stringify(pend));}catch(e){}
   if(el)el.value='';
   delete QTY[code];
