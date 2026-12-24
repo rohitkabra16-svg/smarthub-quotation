@@ -98,6 +98,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#0d0d0f;color:#e8e4dc;di
 .sh-add:active{transform:translateY(1px)}
 </style>
 <script src="catalog.js"></script>
+<script src="wire-lists.js"></script>
 </head>
 <body>
 <div id="hdr">
@@ -116,6 +117,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#0d0d0f;color:#e8e4dc;di
   <div class="tabs" id="tabs"></div>
   <div class="stats" id="stats"></div>
   <div class="cats" id="cats"></div>
+  <div class="view-toggle" id="wlbar" style="padding:4px 14px;flex-wrap:wrap"></div>
   <div class="meta"><span id="meta-txt"></span><div style="display:flex;align-items:center;gap:8px"><button class="sbtn" id="supd" onclick="toggleUpd()">↻ Recently Updated</button><button class="sbtn" id="sn" onclick="srt('name')">Name &#8597;</button><button class="sbtn" id="sp" onclick="srt('price')">Price &#8597;</button><div class="view-toggle"><button class="vtbtn" id="vcard" onclick="setView('card')">&#9646; Cards</button><button class="vtbtn" id="vgrid" onclick="setView('grid')">&#9776; Grid</button></div></div></div>
 </div>
 <div id="main">
@@ -201,8 +203,12 @@ function filt(){
   if(S.q){const q=S.q.toLowerCase();l=l.filter(i=>i.name.toLowerCase().includes(q)||i.code.toLowerCase().includes(q)||i.category.toLowerCase().includes(q));}
   return [...l].sort((a,b)=>{const av=S.sc==='price'?Number(a.price):a[S.sc].toLowerCase();const bv=S.sc==='price'?Number(b.price):b[S.sc].toLowerCase();return av<bv?(S.sd==='asc'?-1:1):av>bv?(S.sd==='asc'?1:-1):0;});
 }
+SH_WL.onItems(ALL_ITEMS);
+SH_WL.on(function(){SH_WL.onItems(ALL_ITEMS);render();if(S.sel)showDP(S.sel);});
 function render(){
   const f=filt(),b=base();
+  document.getElementById('wlbar').innerHTML=f.some(i=>i.source==='wire')&&(S.src==='wire'||S.q)
+    ?'<span style="font-size:11px;color:#9aa1ad">Havells wire price list</span>'+SH_WL.buttons('vtbtn'):'';
   const lastUpd=ALL_ITEMS.reduce((mx,i)=>i.updated&&i.updated>mx?i.updated:mx,'');
   document.getElementById('hdr-sub').textContent='w.e.f. April 2026 — '+ALL_ITEMS.length.toLocaleString()+' SKUs'+(lastUpd?' • Last price update: '+fmtUpd(lastUpd):'');
   const updCount=ALL_ITEMS.filter(i=>i.updated).length;

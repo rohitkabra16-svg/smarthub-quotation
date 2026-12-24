@@ -3,7 +3,7 @@
    upload must show immediately, so we always try the server before the cache.
    The cache only steps in when the shop connection is down or slow. */
 
-const CACHE = 'smarthub-v16';
+const CACHE = 'smarthub-v17';
 const FILES = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const FILES = [
   './lit-map.js',
   './catalog.js',
   './wire-colours.js',
+  './wire-lists.js',
   './html2pdf.bundle.min.js',
   './manifest.json',
   './icon-192.png',

@@ -89,6 +89,11 @@ iframe{border:0;width:100%;height:100%;flex:1;background:var(--paper)}
   padding:5px 11px;border-radius:999px;font-size:12.5px;cursor:pointer;
 }
 .filters button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.wlbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;font-size:12.5px;color:var(--ink2)}
+.wlbar:empty{display:none}
+.wlbar button{font:inherit;font-size:12.5px;padding:6px 12px;border-radius:6px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+.wlbar button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.wlbar .old{color:#b4541f;font-weight:600}
 
 .rows{margin-top:14px;border:1px solid var(--rule);border-radius:10px;background:var(--card);overflow:hidden}
 .row{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--rule)}
@@ -239,6 +244,7 @@ iframe{border:0;width:100%;height:100%;flex:1;background:var(--paper)}
         </div>
         <div class="meta" id="meta"></div>
         <div class="filters" id="filters"></div>
+        <div class="wlbar" id="wlbar"></div>
         <div id="results"></div>
         <div class="hint" id="hint">
           Prices shown are Havells list price, inclusive of GST.
@@ -260,6 +266,7 @@ iframe{border:0;width:100%;height:100%;flex:1;background:var(--paper)}
 <div class="toast" id="toast"></div>
 
 <script src="catalog.js"></script>
+<script src="wire-lists.js"></script>
 <script src="img-map.js"></script>
 <script src="img-codes.js"></script>
 <script>
@@ -676,6 +683,17 @@ const ITEMS = (window.SH_CATALOG||[]).map(x=>Object.assign({},x,{
   flat:flat(x.name+x.code+(x.category||''))
 }));
 
+SH_WL.onItems(ITEMS);
+SH_WL.on(function(reprice){SH_WL.onItems(ITEMS);draw();
+  if(reprice&&document.getElementById('pane-home').classList.contains('on'))toast('Wire price list: '+SH_WL.cur().label);});
+/* the wire list chooser, shown only when Havells wire is in the results */
+function drawWL(res){
+  document.getElementById('wlbar').innerHTML=res.some(x=>x.source==='wire')
+    ?'<span>Wire price list</span>'+SH_WL.buttons('')+(SH_WL.isNewest()?'':'<span class="old">Old list in use</span>'):'';
+}
+const otherList=x=>x.source!=='wire'?'':SH_WL.others().map(l=>l.prices[x.code]==null?'':
+  '<div class="runit">'+l.label+': '+inr(l.prices[x.code])+'</div>').join('');
+
 const SRC={
   ewa:'Switches', light:'Lighting', fan:'Fans', wire:'Havells wire', std_wire:'Standard wire',
   mcb:'MCB Euro II', mcb_x7:'MCB X7', welkm:'PVC / Welkm', geyser:'Water heaters',
@@ -760,6 +778,7 @@ function draw(){
   const res=LAST=search(raw);
   const meta=document.getElementById('meta'), box=document.getElementById('results');
   const hint=document.getElementById('hint');
+  drawWL(raw.trim().length<2?[]:res);
 
   if(raw.trim().length<2){
     meta.innerHTML='';box.innerHTML='';hint.style.display='';
@@ -838,10 +857,10 @@ function row(x,i){
       '<span class="tag">'+esc(SRC[x.source]||x.source)+'</span>'+
       (x.category?'<span>'+esc(x.category)+'</span>':'')+
       (x.status?'<span class="st">'+esc(x.status)+'</span>':'')+
-      (x.updated?'<span class="tag upd">new price</span>':'')+
+      (x.updated?'<span class="tag upd">'+(x.source==='wire'?SH_WL.cur().label+' list':'new price')+'</span>':'')+
     '</div></div>'+
     '<div class="rprice">'+inr(x.price)+
-      (x.unit?'<div class="runit">'+esc(x.unit)+'</div>':'')+
+      (x.unit?'<div class="runit">'+esc(x.unit)+'</div>':'')+otherList(x)+
       '<div class="runit">'+(open?'tap to close \u25b2':'tap for rate / copy \u25bc')+'</div>'+
     '</div>'+
     '<div class="radd" onclick="event.stopPropagation()">'+
