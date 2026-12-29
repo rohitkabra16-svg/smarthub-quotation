@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Hub — Customer options</title>
+<style>
+:root{--paper:#f4f3ef;--card:#fff;--ink:#1b1d22;--ink2:#626773;--rule:#dedbd3;--navy:#0a2f6b;--tint:#e9eff9;--warn:#8a5a00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;padding-bottom:96px}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px}
+h1{font-size:21px;color:var(--navy)}
+.lead{color:var(--ink2);font-size:14px;margin:3px 0 14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.pill{min-height:42px;padding:8px 14px;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:8px;font:inherit;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+#tabs button{flex:1;font-weight:600}
+input[type=search],input[type=text],select{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--rule);border-radius:8px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin:10px 0 4px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.count{font-size:13px;color:var(--ink2);margin:10px 0}
+.model{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px;margin-bottom:12px}
+.mh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mh div{flex:1;min-width:0}.mh b{display:block;font-size:16px}.mh span{font-size:13px;color:var(--ink2)}
+.pill{color:var(--navy);border-color:var(--navy);font-weight:600;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tile{position:relative;border:1px solid var(--rule);border-radius:10px;background:#fff;color:#1b1d22;text-align:left;font:inherit;cursor:pointer;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.tile.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy)}
+.tile .ph{height:104px;display:flex;align-items:center;justify-content:center;padding:6px;width:100%}
+.tile img{max-width:100%;max-height:92px}
+.tile .nm{padding:6px 8px 8px;font-size:13.5px;font-weight:600;line-height:1.3}
+.tile small{display:block;font-weight:400;color:#626773;font-size:12px;margin-top:2px}
+.tile small.w{color:#8a5a00}
+.tile .no{position:absolute;top:6px;left:6px;min-width:24px;height:24px;border-radius:12px;background:#0a2f6b;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.tile .none{font-size:12px;color:#626773}
+.more{display:block;width:100%;margin-top:6px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--rule);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none;gap:10px;align-items:center;z-index:5}
+.bar.on{display:flex}.bar b{flex:1}
+.btn{min-height:46px;padding:10px 18px;border-radius:9px;border:1px solid var(--navy);background:var(--navy);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--navy)}.btn.wa{background:#157a3c;border-color:#157a3c}
+.btn[disabled]{opacity:.55}
+#make{display:none}
+.mk{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+.box{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px}
+.box label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:12px 0 5px}.box label:first-child{margin-top:0}
+.box label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:500;font-size:14.5px;min-height:34px}
+.chk input{width:20px;height:20px}
+.acts{display:grid;gap:8px;margin-top:14px}
+.hint{font-size:13px;color:var(--ink2);line-height:1.45;margin-top:8px}
+.sel{list-style:none;margin-top:6px}
+.sel li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--rule);padding:4px 0;font-size:13.5px}
+.sel li span{flex:1;min-width:0}
+.sel button,.sel label{min-width:36px;min-height:36px;margin:0;border:0;background:none;color:var(--navy);font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.sel input{position:absolute;width:1px;height:1px;opacity:0}
+canvas{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:6px;background:#fff;margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1b1d22;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}.toast.on{opacity:1}
+@media(max-width:760px){.filters{grid-template-columns:1fr 1fr 1fr}.filters input{grid-column:1/-1}.mk{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:1fr 1fr}select{padding:9px 6px;font-size:14px}}
+@media(prefers-color-scheme:dark){:root{--paper:#16181d;--card:#1f2229;--ink:#eceef2;--ink2:#a3aab7;--rule:#343843}
+h1,.pill,.btn.alt,.sel button,.sel label{color:#cfe0ff}.pill,.btn.alt{border-color:#5c88cf}.seg button.on,.btn{background:#2b5fb8;border-color:#2b5fb8}.btn.wa{background:#157a3c;border-color:#157a3c}.btn.alt{background:var(--card)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="pick">
+  <h1>Customer options</h1>
+  <p class="lead">Tap what you want to show, then make a page to send on WhatsApp.</p>
+  <div class="seg" id="tabs"><button data-t="fans" class="on">Fans</button><button data-t="switches">Switch plates</button></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Model or colour" aria-label="Model or colour">
+    <select id="fType" aria-label="Type"></select>
+    <select id="fCol" aria-label="Colour"></select>
+    <select id="fPrice" aria-label="List price"></select>
+  </div>
+  <div class="count" id="count" aria-live="polite"></div>
+  <div id="list"></div>
+</div>
+<div class="wrap" id="make">
+  <button class="pill" id="back" style="margin-bottom:12px">‹ Back to choosing</button>
+  <div class="mk">
+    <div class="box">
+      <label for="title">Heading</label><input type="text" id="title" maxlength="60">
+      <label for="cust">Customer name (optional)</label><input type="text" id="cust" maxlength="40">
+      <label>Pictures on each page</label>
+      <div class="seg" id="per"><button data-n="4">4</button><button data-n="6">6</button><button data-n="8" class="on">8</button><button data-n="10">10</button></div>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="size" checked> Show sizes</label>
+      <label class="chk"><input type="checkbox" id="price"> Show list price</label>
+      <div class="acts">
+        <button class="btn wa" id="pdf">Share PDF (sharpest)</button>
+        <button class="btn alt" id="pic">Share as pictures</button>
+        <button class="btn alt" id="save">Save PDF</button>
+      </div>
+      <p class="hint">WhatsApp shrinks pictures but not PDFs, so send the PDF when quality matters. Each item has a number, so the customer can reply “No. 3”.</p>
+      <label style="margin-top:14px">Items on the page</label>
+      <ul class="sel" id="sel"></ul>
+      <p class="hint">“Photo” lets you use your own picture. It stays on this device only.</p>
+    </div>
+    <div id="pages"></div>
+  </div>
+</div>
+<div class="bar" id="bar"><b id="n"></b><button class="btn alt" id="clear">Clear</button><button class="btn" id="go">Make page</button></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="catalog.js"></script>
+<script src="options-data.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id), O=window.SH_OPTIONS, P={};
+(window.SH_CATALOG||[]).forEach(x=>{P[x.code]=x.price;});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const FAM=[['White & ivory',/white|ivory|bianco|cream|pearl|igloo|marbello/i],['Wood',/wood|walnut|oak|wenge|teak|vineer/i],['Brown & bronze',/brown|bronze|cola|copper|dusk|quartz/i],['Black',/black|ebony|midnight|charcoal|raven|granite/i],['Grey & silver',/grey|graphite|slate|silver|mist|stone|nickel|smoke|sheen/i],['Gold & beige',/gold|champagne|beige|brass|oatmeal|honey/i],['Blue & green',/blue|teal|sapphire|green|husky|aqua/i],['Pink, red & others',/rose|lilac|red|cherry|orange|yellow/i]];
+const own=(()=>{try{return JSON.parse(localStorage.getItem('sh_opt_photos')||'{}');}catch(e){return {};}})();
+['fans','switches'].forEach(t=>O[t].forEach((x,i)=>{x.id=t+':'+x.m+'|'+x.c;x.tab=t;
+  x.type=t==='fans'?x.t.replace(/^(Ceiling|Other) Fans — |^Ventilation — /,m=>/^Vent/.test(m)?'Exhaust, ':/^Other/.test(m)?'':'Ceiling, ').replace('Exhaust, Mounted','Exhaust & ventilation'):x.m;
+  const pr=(x.v||[]).map(v=>P[v[0]]).filter(Boolean);x.lo=pr.length?Math.min(...pr):0;x.hi=pr.length?Math.max(...pr):0;}));
+let tab='fans',sel=[],per=8,limit=25;
+const src=x=>own[x.id]||(x.i?'img/'+x.i:'');
+const sizes=x=>(x.v||[]).filter(v=>v[1]).map(v=>v[1]).join(' / ')+((x.v||[]).some(v=>v[1])?' mm':'');
+const note=x=>own[x.id]?'':x.q===0?'Photo is another colour':x.q===-1?'No photo yet':x.q===1?'Small photo':'';
+function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2600);}
+function opts(){
+  const types=[...new Set(O[tab].map(x=>x.type))];
+  $('fType').innerHTML='<option value="">'+(tab==='fans'?'All types':'All ranges')+'</option>'+types.map(t=>'<option>'+esc(t)+'</option>').join('');
+  $('fCol').innerHTML='<option value="">All colours</option>'+FAM.map((f,i)=>'<option value="'+i+'">'+f[0].replace('&','&amp;')+'</option>').join('');
+  $('fPrice').innerHTML='<option value="">Any price</option>'+[2500,4000,6000,10000,15000].map(n=>'<option value="'+n+'">Up to '+inr(n)+'</option>').join('');
+  $('fPrice').style.visibility=tab==='fans'?'visible':'hidden';
+}
+function filtered(){
+  const w=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),t=$('fType').value,c=$('fCol').value,p=Number($('fPrice').value)||0;
+  return O[tab].filter(x=>{const s=(x.m+' '+x.c+' '+x.type).toLowerCase();
+    return w.every(k=>s.includes(k))&&(!t||x.type===t)&&(c===''||FAM[c][1].test(x.c))&&(!p||(x.lo&&x.lo<=p));});
+}
+function tile(x){
+  const k=sel.indexOf(x),s=src(x),n=note(x);
+  return '<button class="tile'+(k>=0?' on':'')+'" data-id="'+esc(x.id)+'" aria-pressed="'+(k>=0)+'">'+(k>=0?'<span class="no">'+(k+1)+'</span>':'')
+    +'<span class="ph">'+(s?'<img loading="lazy" alt="" src="'+s+'">':'<span class="none">No photo yet</span>')+'</span><span class="nm">'+esc(x.c)
+    +(x.v&&sizes(x)?'<small>'+sizes(x)+'</small>':'')+(n?'<small class="w">'+n+'</small>':'')+'</span></button>';
+}
+function render(){
+  const L=filtered(),g=new Map();L.forEach(x=>{if(!g.has(x.m))g.set(x.m,[]);g.get(x.m).push(x);});
+  const ms=[...g];$('count').textContent=L.length?ms.length+(tab==='fans'?' models, ':' ranges, ')+L.length+(tab==='fans'?' colours':' designs'):'Nothing matches. Try a shorter name or clear a filter.';
+  $('list').innerHTML=ms.slice(0,limit).map(([m,a])=>{
+    const lo=Math.min(...a.map(x=>x.lo||1e9)),hi=Math.max(...a.map(x=>x.hi)),good=a.filter(x=>own[x.id]||x.q>0),all=good.length&&good.every(x=>sel.includes(x));
+    return '<section class="model"><div class="mh"><div><b>'+esc(m)+'</b><span>'+(hi?'List '+(lo===hi?inr(lo):inr(lo)+' to '+inr(hi)):a.length+' designs')+'</span></div>'
+     +(good.length>1?'<button class="pill" data-all="'+esc(m)+'">'+(all?'Remove all':'Select '+good.length)+'</button>':'')+'</div><div class="tiles">'+a.map(tile).join('')+'</div></section>';
+  }).join('')+(ms.length>limit?'<button class="btn alt more" id="more">Show more models</button>':'');
+  bar();
+}
+function bar(){const on=sel.length>0&&$('make').style.display!=='block';$('bar').classList.toggle('on',on);$('n').textContent=sel.length+' selected';}
+$('list').addEventListener('click',e=>{
+  const t=e.target.closest('.tile'),a=e.target.closest('[data-all]');
+  if(e.target.id==='more'){limit+=25;render();return;}
+  if(t){const x=O[tab].find(x=>x.id===t.dataset.id),k=sel.indexOf(x);k>=0?sel.splice(k,1):sel.push(x);render();}
+  if(a){const g=filtered().filter(x=>x.m===a.dataset.all&&(own[x.id]||x.q>0));
+    if(g.every(x=>sel.includes(x)))sel=sel.filter(x=>!g.includes(x));else g.forEach(x=>{if(!sel.includes(x))sel.push(x);});render();}
+});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;limit=25;[...$('tabs').children].forEach(c=>c.classList.toggle('on',c===b));$('q').value='';opts();render();});
+['q','fType','fCol','fPrice'].forEach(i=>$(i).addEventListener('input',()=>{limit=25;render();}));
+$('clear').onclick=()=>{sel=[];render();};
+
+/* ---------- the page ---------- */
+const W=1654,H=2339,F="-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",imgs={};
+const img=u=>imgs[u]||(imgs[u]=new Promise(r=>{if(!u)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u;}));
+const shop=(k,d)=>{try{return localStorage.getItem('sh_post_'+k)||d;}catch(e){return d;}};
+function fit(c,t,w,px,min,wt){while(px>min){c.font=wt+' '+px+'px '+F;if(c.measureText(t).width<=w)return px;px-=1;}c.font=wt+' '+px+'px '+F;return px;}
+function clip(c,t,w){if(c.measureText(t).width<=w)return t;while(t&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…';}
+async function page(items,first,pg,pgs){
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),M=70;c.imageSmoothingQuality='high';
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#0a2f6b';c.fillRect(0,0,W,150);
+  c.textBaseline='alphabetic';c.fillStyle='#fff';c.font='800 58px '+F;c.fillText(shop('shop','SMART HUB'),M,82);
+  c.font='500 27px '+F;c.fillStyle='#d5e0f5';c.fillText(shop('tagline','Havells Authorised Dealer · Guwahati'),M,122);
+  c.textAlign='right';c.fillStyle='#fff';c.font='700 42px '+F;c.fillText(shop('phone','70991 00123'),W-M,82);c.font='500 27px '+F;c.fillStyle='#d5e0f5';c.fillText('Call or WhatsApp',W-M,122);c.textAlign='left';
+  const ttl=$('title').value.trim()||'Options',cu=$('cust').value.trim();c.fillStyle='#1b1d22';fit(c,ttl,W-2*M,56,30,'700');c.fillText(ttl,M,232);
+  c.font='400 29px '+F;c.fillStyle='#555b66';c.fillText((cu?'For '+cu+'.  ':'')+'Reply with the number you like.',M,278);
+  const top=310,bot=H-120,rows=per/2,gap=22,cw=(W-2*M-gap)/2,ch=(bot-top-gap*(rows-1))/rows,sp=$('price').checked,sz=$('size').checked;
+  const same=new Set(sel.map(x=>x.m)).size===1;
+  for(let i=0;i<items.length;i++){
+    const x=items[i],X=M+(i%2)*(cw+gap),Y=top+Math.floor(i/2)*(ch+gap),im=await img(src(x));
+    c.strokeStyle='#d9dce3';c.lineWidth=2;c.beginPath();c.roundRect(X,Y,cw,ch,18);c.stroke();
+    const l1=same?x.c:x.m, bits=[];if(!same)bits.push(x.c);if(sz&&sizes(x))bits.push(sizes(x));
+    const pr=sp&&x.lo?(x.lo===x.hi?inr(x.lo):inr(x.lo)+' to '+inr(x.hi)):'', warn=!own[x.id]&&x.q===0?'Photo shows the design. Colour differs.':'';
+    const th=62+(bits.length?38:0)+(warn?34:0),ih=ch-th-34,iw=cw-150;
+    if(im){const k=Math.min(iw/im.width,ih/im.height,1.6),w=im.width*k,h=im.height*k;c.drawImage(im,X+(cw-w)/2,Y+22+(ih-h)/2,w,h);}
+    else{c.fillStyle='#6a6f7a';c.font='400 28px '+F;c.textAlign='center';c.fillText('Photo on request',X+cw/2,Y+22+ih/2);c.textAlign='left';}
+    c.fillStyle='#0a2f6b';c.beginPath();c.arc(X+42,Y+42,28,0,7);c.fill();c.fillStyle='#fff';c.font='700 31px '+F;c.textAlign='center';c.fillText(first+i+1,X+42,Y+53);c.textAlign='left';
+    let y=Y+ch-th+36,pw=0;if(pr){c.font='700 33px '+F;pw=c.measureText(pr).width+20;c.fillStyle='#0a2f6b';c.textAlign='right';c.fillText(pr,X+cw-28,y);c.textAlign='left';}
+    c.fillStyle='#1b1d22';fit(c,l1,cw-56-pw,35,24,'700');c.fillText(clip(c,l1,cw-56-pw),X+28,y);
+    if(bits.length){y+=38;c.fillStyle='#555b66';const s=bits.join(',  ');fit(c,s,cw-56,28,21,'400');c.fillText(clip(c,s,cw-56),X+28,y);}
+    if(warn){y+=34;c.fillStyle='#8a5a00';c.font='500 24px '+F;c.fillText(warn,X+28,y);}
+  }
+  c.fillStyle='#555b66';c.font='400 25px '+F;c.fillText(shop('addr','Axis Tower, Hatigaon Road, Guwahati'),M,H-70);
+  c.fillText((sp&&items.some(x=>x.lo)?'List prices, GST extra. ':'')+'Stock is confirmed at the time of order. Shades may vary slightly on screen.',M,H-34);
+  if(pgs>1){c.textAlign='right';c.fillText('Page '+pg+' of '+pgs,W-M,H-70);c.textAlign='left';}
+  return cv;
+}
+let cvs=[],job=0;
+async function draw(){
+  const j=++job,out=[],n=Math.ceil(sel.length/per);['pdf','pic','save'].forEach(b=>$(b).disabled=true);
+  for(let p=0;p<n;p++){out.push(await page(sel.slice(p*per,p*per+per),p*per,p+1,n));if(j!==job)return;}
+  cvs=out;$('pages').replaceChildren(...out);['pdf','pic','save'].forEach(b=>$(b).disabled=!out.length);
+}
+function list(){
+  $('sel').innerHTML=sel.map((x,i)=>'<li><span>'+(i+1)+'. '+esc(x.m+', '+x.c)+'</span><label>Photo<input type="file" accept="image/*" data-ph="'+i+'"></label>'+(own[x.id]?'<button data-un="'+i+'">Undo</button>':'')
+    +'<button data-up="'+i+'" aria-label="Move up"'+(i?'':' disabled')+'>↑</button><button data-rm="'+i+'" aria-label="Remove">✕</button></li>').join('');
+}
+function open(){
+  const ms=[...new Set(sel.map(x=>x.m))],ts=new Set(sel.map(x=>x.tab));
+  $('title').value=ms.length===1?ms[0]+(sel[0].tab==='fans'?' colour options':' plate designs'):ts.size>1?'Fan and switch options':sel[0].tab==='fans'?'Fan options':'Switch plate options';
+  $('pick').style.display='none';$('make').style.display='block';bar();window.scrollTo(0,0);list();draw();
+}
+$('go').onclick=open;$('back').onclick=()=>{$('make').style.display='none';$('pick').style.display='block';render();};
+$('per').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;per=+b.dataset.n;[...$('per').children].forEach(c=>c.classList.toggle('on',c===b));draw();});
+let tm;['title','cust'].forEach(i=>$(i).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(draw,250);}));['size','price'].forEach(i=>$(i).addEventListener('change',draw));
+const keep=()=>{try{localStorage.setItem('sh_opt_photos',JSON.stringify(own));return true;}catch(e){return false;}};
+$('sel').addEventListener('click',e=>{const d=e.target.dataset;
+  if(d.rm!=null)sel.splice(+d.rm,1);else if(d.up!=null){const i=+d.up;[sel[i-1],sel[i]]=[sel[i],sel[i-1]];}else if(d.un!=null){delete own[sel[+d.un].id];keep();}else return;
+  if(!sel.length){$('back').onclick();return;}list();draw();});
+$('sel').addEventListener('change',async e=>{const d=e.target.dataset,f=e.target.files&&e.target.files[0];if(d.ph==null||!f)return;
+  const u=URL.createObjectURL(f),im=await img(u);if(!im){toast('That file is not a picture');return;}
+  const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
+  own[sel[+d.ph].id]=c.toDataURL('image/jpeg',.88);if(!keep())toast('Used for this page, but this device is out of space to remember it');list();draw();});
+
+/* A PDF holding one full-page JPEG per sheet */
+async function makePdf(){
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=b=>{b=typeof b==='string'?enc.encode(b):b;parts.push(b);len+=b.length;},obj=(n,b)=>{off[n]=len;put(n+' 0 obj\n');b();put('\nendobj\n');};
+  put('%PDF-1.4\n');const n=cvs.length;
+  obj(1,()=>put('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>put('<</Type/Pages/Count '+n+'/Kids['+cvs.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']>>'));
+  for(let i=0;i<n;i++){
+    const b=new Uint8Array(await (await new Promise(r=>cvs[i].toBlob(r,'image/jpeg',.93))).arrayBuffer()),a=3+i*3,s='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    obj(a,()=>put('<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I '+(a+1)+' 0 R>>>>/Contents '+(a+2)+' 0 R>>'));
+    obj(a+1,()=>{put('<</Type/XObject/Subtype/Image/Width '+W+'/Height '+H+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+b.length+'>>stream\n');put(b);put('\nendstream');});
+    obj(a+2,()=>put('<</Length '+s.length+'>>stream\n'+s+'\nendstream'));
+  }
+  const x=len;put('xref\n0 '+(3+n*3)+'\n0000000000 65535 f \n'+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer<</Size '+(3+n*3)+'/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF');
+  return new File(parts,name()+'.pdf',{type:'application/pdf'});
+}
+const name=()=>'Smart Hub '+($('title').value.trim()||'options').replace(/[^\w \-]+/g,' ').replace(/\s+/g,' ').trim();
+function down(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
+async function send(fs){
+  try{if(navigator.canShare&&navigator.canShare({files:fs})){await navigator.share({files:fs});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  fs.forEach(down);toast('Saved here. Attach it in WhatsApp.');
+}
+$('pdf').onclick=async()=>send([await makePdf()]);$('save').onclick=async()=>{down(await makePdf());toast('PDF saved');};
+$('pic').onclick=async()=>send(await Promise.all(cvs.map(async(c,i)=>new File([await new Promise(r=>c.toBlob(r,'image/jpeg',.95))],name()+(cvs.length>1?' '+(i+1):'')+'.jpg',{type:'image/jpeg'}))));
+opts();render();
+})();
+</script>
+</body>
+</html>

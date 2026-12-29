@@ -188,6 +188,7 @@ iframe{border:0;width:100%;height:100%;flex:1;background:var(--paper)}
     border-radius:0;padding:9px 4px;font-size:11px;text-align:center}
   .nav button.on{background:#06234f;color:#fff}
   .nav .ic{font-size:17px}
+  .nav button{flex:1 1 auto;min-width:0;padding:9px 2px;font-size:10px}
   .main{order:1;min-height:0}
   .home{padding:0 14px 28px}
   .hhead{padding:26px 0 0}
@@ -222,7 +223,8 @@ iframe{border:0;width:100%;height:100%;flex:1;background:var(--paper)}
     <button id="nav-list" onclick="go('list')"><span class="ic">☰</span>Full price list</button>
     <button id="nav-orders" onclick="go('orders')"><span class="ic">◳</span>Orders</button>
     <button id="nav-sticker" onclick="go('sticker')"><span class="ic">⎙</span>Dispatch stickers</button>
-    <button id="nav-transport" onclick="go('transport')"><span class="ic">⛟</span>Transporters</button>
+    <button id="nav-transport" onclick="go('transport')"><span class="ic">⛟</span>Transport</button>
+    <button id="nav-options" onclick="go('options')"><span class="ic">▦</span>Options</button>
     <button id="nav-post" onclick="go('post')"><span class="ic">▣</span>Posters</button>
   </div>
   <button id="installBtn" class="install" onclick="installApp()" style="display:none">⤓ Install as app</button>
@@ -261,6 +263,7 @@ iframe{border:0;width:100%;height:100%;flex:1;background:var(--paper)}
   <section class="pane" id="pane-sticker"></section>
   <section class="pane" id="pane-transport"></section>
   <section class="pane" id="pane-post"></section>
+  <section class="pane" id="pane-options"></section>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1128,17 +1131,17 @@ function toast(msg){
 
 /* ---- panes: each app loads once, then keeps its state ---- */
 const APPS={};
-const PAGES={quote:'quotation.html',list:'prices.html',orders:'orders.html',sticker:'stickers.html',transport:'transporters.html',post:'posters.html'};
+const PAGES={quote:'quotation.html',list:'prices.html',orders:'orders.html',sticker:'stickers.html',transport:'transporters.html',post:'posters.html',options:'options.html'};
 function go(which){
-  ['home','quote','list','orders','sticker','transport','post'].forEach(k=>{
+  ['home','quote','list','orders','sticker','transport','post','options'].forEach(k=>{
     document.getElementById('pane-'+k).classList.toggle('on',k===which);
     document.getElementById('nav-'+k).classList.toggle('on',k===which);
   });
   if(PAGES[which]&&!APPS[which]){
     const f=document.createElement('iframe');
     f.src=PAGES[which];
-    f.title={quote:'Quotation builder',list:'Full price list',orders:'Orders',sticker:'Dispatch sticker printer',transport:'Transporter directory',post:'WhatsApp poster maker'}[which]||which;
-    if(which==='post')f.allow='web-share; clipboard-write';
+    f.title={quote:'Quotation builder',list:'Full price list',orders:'Orders',sticker:'Dispatch sticker printer',transport:'Transporter directory',post:'WhatsApp poster maker',options:'Customer options'}[which]||which;
+    if(which==='post'||which==='options')f.allow='web-share; clipboard-write';
     document.getElementById('pane-'+which).appendChild(f);
     APPS[which]=f;
   }
