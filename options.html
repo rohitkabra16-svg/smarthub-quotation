@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .tile.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy)}
 .tile .ph{height:104px;display:flex;align-items:center;justify-content:center;padding:6px;width:100%}
 .tile img{max-width:100%;max-height:92px}
+.sq .ph{height:150px;padding:2px}.sq img{max-height:146px}
 .tile .nm{padding:6px 8px 8px;font-size:13.5px;font-weight:600;line-height:1.3}
 .tile small{display:block;font-weight:400;color:#626773;font-size:12px;margin-top:2px}
 .tile small.w{color:#8a5a00}
@@ -80,7 +81,7 @@ h1,.pill,.btn.alt,.sel button,.sel label{color:#cfe0ff}.pill,.btn.alt{border-col
       <label for="title">Heading</label><input type="text" id="title" maxlength="60">
       <label for="cust">Customer name (optional)</label><input type="text" id="cust" maxlength="40">
       <label>Pictures on each page</label>
-      <div class="seg" id="per"><button data-n="4">4</button><button data-n="6">6</button><button data-n="8" class="on">8</button><button data-n="10">10</button></div>
+      <div class="seg" id="per"></div>
       <label class="chk" style="margin-top:12px"><input type="checkbox" id="size" checked> Show sizes</label>
       <label class="chk"><input type="checkbox" id="price"> Show list price</label>
       <div class="acts">
@@ -112,9 +113,11 @@ const own=(()=>{try{return JSON.parse(localStorage.getItem('sh_opt_photos')||'{}
   x.type=t==='fans'?x.t.replace(/^(Ceiling|Other) Fans — |^Ventilation — /,m=>/^Vent/.test(m)?'Exhaust, ':/^Other/.test(m)?'':'Ceiling, ').replace('Exhaust, Mounted','Exhaust & ventilation'):x.m;
   const pr=(x.v||[]).map(v=>P[v[0]]).filter(Boolean);x.lo=pr.length?Math.min(...pr):0;x.hi=pr.length?Math.max(...pr):0;}));
 let tab='fans',sel=[],per=8,limit=25;
+const plates=()=>sel.length>0&&sel.every(x=>x.tab==='switches');
+function pers(){const o=plates()?[4,6,9,12]:[4,6,8,10];if(!o.includes(per))per=o[2];$('per').innerHTML=o.map(n=>'<button data-n="'+n+'"'+(n===per?' class="on"':'')+'>'+n+'</button>').join('');}
 const src=x=>own[x.id]||(x.i?'img/'+x.i:'');
 const sizes=x=>(x.v||[]).filter(v=>v[1]).map(v=>v[1]).join(' / ')+((x.v||[]).some(v=>v[1])?' mm':'');
-const note=x=>own[x.id]?'':x.q===0?'Photo is another colour':x.q===-1?'No photo yet':x.q===1?'Small photo':'';
+const note=x=>own[x.id]?'':x.n?x.n:x.q===0?'Photo is another colour':x.q===-1?'No photo yet':x.q===1?'Small photo':'';
 function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2600);}
 function opts(){
   const types=[...new Set(O[tab].map(x=>x.type))];
@@ -137,7 +140,7 @@ function tile(x){
 function render(){
   const L=filtered(),g=new Map();L.forEach(x=>{if(!g.has(x.m))g.set(x.m,[]);g.get(x.m).push(x);});
   const ms=[...g];$('count').textContent=L.length?ms.length+(tab==='fans'?' models, ':' ranges, ')+L.length+(tab==='fans'?' colours':' designs'):'Nothing matches. Try a shorter name or clear a filter.';
-  $('list').innerHTML=ms.slice(0,limit).map(([m,a])=>{
+  $('list').className=tab==='switches'?'sq':'';$('list').innerHTML=ms.slice(0,limit).map(([m,a])=>{
     const lo=Math.min(...a.map(x=>x.lo||1e9)),hi=Math.max(...a.map(x=>x.hi)),good=a.filter(x=>own[x.id]||x.q>0),all=good.length&&good.every(x=>sel.includes(x));
     return '<section class="model"><div class="mh"><div><b>'+esc(m)+'</b><span>'+(hi?'List '+(lo===hi?inr(lo):inr(lo)+' to '+inr(hi)):a.length+' designs')+'</span></div>'
      +(good.length>1?'<button class="pill" data-all="'+esc(m)+'">'+(all?'Remove all':'Select '+good.length)+'</button>':'')+'</div><div class="tiles">'+a.map(tile).join('')+'</div></section>';
@@ -170,14 +173,14 @@ async function page(items,first,pg,pgs){
   c.textAlign='right';c.fillStyle='#fff';c.font='700 42px '+F;c.fillText(shop('phone','70991 00123'),W-M,82);c.font='500 27px '+F;c.fillStyle='#d5e0f5';c.fillText('Call or WhatsApp',W-M,122);c.textAlign='left';
   const ttl=$('title').value.trim()||'Options',cu=$('cust').value.trim();c.fillStyle='#1b1d22';fit(c,ttl,W-2*M,56,30,'700');c.fillText(ttl,M,232);
   c.font='400 29px '+F;c.fillStyle='#555b66';c.fillText((cu?'For '+cu+'.  ':'')+'Reply with the number you like.',M,278);
-  const top=310,bot=H-120,rows=per/2,gap=22,cw=(W-2*M-gap)/2,ch=(bot-top-gap*(rows-1))/rows,sp=$('price').checked,sz=$('size').checked;
+  const top=310,bot=H-120,cols=plates()&&per>6?3:2,rows=per/cols,gap=22,cw=(W-2*M-gap*(cols-1))/cols,ch=(bot-top-gap*(rows-1))/rows,sp=$('price').checked,sz=$('size').checked;
   const same=new Set(sel.map(x=>x.m)).size===1;
   for(let i=0;i<items.length;i++){
-    const x=items[i],X=M+(i%2)*(cw+gap),Y=top+Math.floor(i/2)*(ch+gap),im=await img(src(x));
+    const x=items[i],X=M+(i%cols)*(cw+gap),Y=top+Math.floor(i/cols)*(ch+gap),im=await img(src(x));
     c.strokeStyle='#d9dce3';c.lineWidth=2;c.beginPath();c.roundRect(X,Y,cw,ch,18);c.stroke();
-    const l1=same?x.c:x.m, bits=[];if(!same)bits.push(x.c);if(sz&&sizes(x))bits.push(sizes(x));
+    const cut=same&&x.tab==='switches'?x.c.indexOf(' with '):-1,l1=same?(cut>0?x.c.slice(0,cut):x.c):x.m, bits=[];if(!same)bits.push(x.c);if(cut>0)bits.push(x.c.slice(cut+1));if(sz&&sizes(x))bits.push(sizes(x));
     const pr=sp&&x.lo?(x.lo===x.hi?inr(x.lo):inr(x.lo)+' to '+inr(x.hi)):'', warn=!own[x.id]&&x.q===0?'Photo shows the design. Colour differs.':'';
-    const th=62+(bits.length?38:0)+(warn?34:0),ih=ch-th-34,iw=cw-150;
+    const th=62+(bits.length?38:0)+(warn?34:0),ih=ch-th-34,iw=cw-(x.tab==='switches'?24:150);
     if(im){const k=Math.min(iw/im.width,ih/im.height,1.6),w=im.width*k,h=im.height*k;c.drawImage(im,X+(cw-w)/2,Y+22+(ih-h)/2,w,h);}
     else{c.fillStyle='#6a6f7a';c.font='400 28px '+F;c.textAlign='center';c.fillText('Photo on request',X+cw/2,Y+22+ih/2);c.textAlign='left';}
     c.fillStyle='#0a2f6b';c.beginPath();c.arc(X+42,Y+42,28,0,7);c.fill();c.fillStyle='#fff';c.font='700 31px '+F;c.textAlign='center';c.fillText(first+i+1,X+42,Y+53);c.textAlign='left';
@@ -188,6 +191,7 @@ async function page(items,first,pg,pgs){
   }
   c.fillStyle='#555b66';c.font='400 25px '+F;c.fillText(shop('addr','Axis Tower, Hatigaon Road, Guwahati'),M,H-70);
   c.fillText((sp&&items.some(x=>x.lo)?'List prices, GST extra. ':'')+'Stock is confirmed at the time of order. Shades may vary slightly on screen.',M,H-34);
+  if(items.some(x=>x.tab==='switches'&&!own[x.id])){c.textAlign=pgs>1?'center':'right';c.fillText('Plates are illustrations. Other sizes and switches available.',pgs>1?W/2+60:W-M,H-70);c.textAlign='left';}
   if(pgs>1){c.textAlign='right';c.fillText('Page '+pg+' of '+pgs,W-M,H-70);c.textAlign='left';}
   return cv;
 }
@@ -204,7 +208,7 @@ function list(){
 function open(){
   const ms=[...new Set(sel.map(x=>x.m))],ts=new Set(sel.map(x=>x.tab));
   $('title').value=ms.length===1?ms[0]+(sel[0].tab==='fans'?' colour options':' plate designs'):ts.size>1?'Fan and switch options':sel[0].tab==='fans'?'Fan options':'Switch plate options';
-  $('pick').style.display='none';$('make').style.display='block';bar();window.scrollTo(0,0);list();draw();
+  pers();$('pick').style.display='none';$('make').style.display='block';bar();window.scrollTo(0,0);list();draw();
 }
 $('go').onclick=open;$('back').onclick=()=>{$('make').style.display='none';$('pick').style.display='block';render();};
 $('per').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;per=+b.dataset.n;[...$('per').children].forEach(c=>c.classList.toggle('on',c===b));draw();});
@@ -212,7 +216,7 @@ let tm;['title','cust'].forEach(i=>$(i).addEventListener('input',()=>{clearTimeo
 const keep=()=>{try{localStorage.setItem('sh_opt_photos',JSON.stringify(own));return true;}catch(e){return false;}};
 $('sel').addEventListener('click',e=>{const d=e.target.dataset;
   if(d.rm!=null)sel.splice(+d.rm,1);else if(d.up!=null){const i=+d.up;[sel[i-1],sel[i]]=[sel[i],sel[i-1]];}else if(d.un!=null){delete own[sel[+d.un].id];keep();}else return;
-  if(!sel.length){$('back').onclick();return;}list();draw();});
+  if(!sel.length){$('back').onclick();return;}pers();list();draw();});
 $('sel').addEventListener('change',async e=>{const d=e.target.dataset,f=e.target.files&&e.target.files[0];if(d.ph==null||!f)return;
   const u=URL.createObjectURL(f),im=await img(u);if(!im){toast('That file is not a picture');return;}
   const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
